@@ -768,6 +768,7 @@ const LADDERS={
   A:[['splitsquat','bulgarian'],['bridge','bridgepulse','slbridge'],['squat','goblet'],['wallpush','kneepush','pushup'],['latraise'],['kneetuck','vup']],
   B:[['lunge','elevlunge'],['bandrdl','sldl'],['sumo','bandsumo'],['bandrow'],['curlpress'],['deadbug','bicycle']]
 };
+const BURN=new Set(['splitsquat','bulgarian','elevlunge','lunge','squat','goblet','sumo','bandsumo','bridge','slbridge']);
 const SK_NAME={A:['כוח א: רגליים, ישבן ודחיפה','Strength A: legs, glutes and push'],B:['כוח ב: ישבן, גב וידיים','Strength B: glutes, back and arms']};
 const COLOR_EN={'צהוב':'yellow','אדום':'red','ירוק':'green','כחול':'blue','שחור':'black','סגול':'purple','כתום':'orange','ורוד':'pink','אפור':'gray','לבן':'white','חום':'brown','תכלת':'light blue'};
 /* ================= HELPERS ================= */
@@ -849,9 +850,8 @@ function ladFeel(f){
   const sk=LAST.sk;const t=S.ladTrack[sk]||{easy:0,hard:0};
   if(f==='easy'){t.easy++;t.hard=0}else if(f==='hard'){t.hard++;t.easy=0}else{t.easy=0;t.hard=0}
   let msg='';
-  if(t.easy>=2){const ch=ladStep(sk,1);t.easy=0;msg=ch.length?`<b>עלית שלב ב${SK_NAME[sk][0].split(':')[0]}.</b> בפעם הבאה: ${ch.join(' · ')}`:''}
+  if(t.easy>=1){const ch=ladStep(sk,1);t.easy=0;msg=ch.length?`<b>עלית שלב ב${SK_NAME[sk][0].split(':')[0]}.</b> בפעם הבאה: ${ch.join(' · ')}`:''}
   else if(t.hard>=2){const ch=ladStep(sk,-1);t.hard=0;msg=ch.length?`ירדנו שלב ב${SK_NAME[sk][0].split(':')[0]}, כדי שהצורה תישאר נקייה. בפעם הבאה: ${ch.join(' · ')}`:''}
-  else if(f==='easy')msg='עוד "קל" אחד באימון הזה, ועולים שלב בתרגילים.';
   S.ladTrack[sk]=t;return msg;
 }
 function buildPlan(mode,L,n,reroll){
@@ -880,10 +880,10 @@ function buildPlan(mode,L,n,reroll){
   } else if(mode==='strength'){
     const sk=nextSK();title=SK_NAME[sk][0];titleEn=SK_NAME[sk][1];fmt='double';
     ['march','armcircles'].forEach(id=>add('warm',id,20));
-    const ex=slotIds(sk);const wd=id=>EX[id].side?44:40;
-    ex.forEach((id,i)=>{add('work',id,wd(id),i<3?{round:1}:{});if(i<ex.length-1)add('rest',null,15)});
+    const ex=slotIds(sk);const wd=id=>EX[id].side?50:40;
+    ex.forEach((id,i)=>{add('work',id,wd(id),i<3?{round:1}:{});if(i<ex.length-1)add('rest',null,12)});
     add('rest',null,20,{roundBreak:2,part:1});
-    ex.slice(0,3).forEach((id,i)=>{add('work',id,wd(id),{round:2});if(i<2)add('rest',null,15)});
+    ex.slice(0,3).forEach((id,i)=>{add('work',id,wd(id),{round:2});if(i<2)add('rest',null,12)});
     shuffle(r,STRETCH.filter(id=>!avoid.has(id))).slice(0,2).forEach(id=>add('cool',id,20));
     steps.unshift({type:'ready',id:steps[0].id,dur:10});
     const secs=steps.reduce((s,x)=>s+x.dur,0);
@@ -1252,7 +1252,7 @@ function enterStep(){
     $('tip').textContent=exStep?`הבא: ${EX[exStep.id].n}`:'';
     $('pnext').textContent=exStep&&s.type!=='ready'?EX[exStep.id].tips[0]:'';
     $('side').textContent='';
-    if(s.type==='ready')say(`מתחילות. ${PL.plan.title}.`+(strengthMode(PL.plan)?' הכלל להיום: כל תרגיל צריך להיגמר קשה, בערך שבע או שמונה מתוך עשר.':'')+` ראשון: ${EX[exStep.id].n}.`,`Let's start. ${PL.plan.titleEn}.`+(strengthMode(PL.plan)?' Today\'s rule: every exercise should end hard. About a seven or eight out of ten.':'')+` First up: ${EN[exStep.id][0]}.`);
+    if(s.type==='ready')say(`מתחילות. ${PL.plan.title}.`+(PL.plan.mode==='strength'?' הכלל להיום: ירידה בשלוש שניות, וכל סט נגמר כשנשארות לך רק שתיים או שלוש חזרות.':strengthMode(PL.plan)?' הכלל להיום: כל תרגיל צריך להיגמר קשה, בערך שבע או שמונה מתוך עשר.':'')+` ראשון: ${EX[exStep.id].n}.`,`Let's start. ${PL.plan.titleEn}.`+(strengthMode(PL.plan)?' Today\'s rule: every exercise should end hard. About a seven or eight out of ten.':'')+` First up: ${EN[exStep.id][0]}.`);
     else if(s.roundBreak&&s.part)say(`סבב שני, שלושת התרגילים הראשונים. הבא: ${EX[exStep.id].n}`,`Round two, the first three exercises again. Next up: ${EN[exStep.id][0]}`);
     else if(s.roundBreak)say(`חצי עבר. סבב שני, אותם תרגילים. הבא: ${EX[exStep.id].n}`,`Halfway there. Round two, same exercises. Next up: ${EN[exStep.id][0]}`);
     else if(exStep)say(`מנוחה. הבא: ${EX[exStep.id].n}`+(BAND_IDS.has(exStep.id)?`, עם גומייה ${bandColor(exStep.id)}`:''),`Rest. Next up: ${EN[exStep.id][0]}`+(BAND_IDS.has(exStep.id)?`, with the ${bandColorEn(exStep.id)} band`:''));
@@ -1260,7 +1260,7 @@ function enterStep(){
     const ex=EX[s.id];
     $('exname').textContent=ex.n;$('tip').textContent=ex.tips[0];
     const nx=nextExStep(PL.i);$('pnext').textContent=nx?`אחר כך: ${EX[nx.id].n}`:'התרגיל האחרון!';
-    const tempo=s.type==='work'&&strengthMode(PL.plan)&&PL.plan.level>=3&&TEMPO.has(s.id);
+    const tempo=s.type==='work'&&strengthMode(PL.plan)&&(PL.plan.level>=3||PL.plan.mode==='strength')&&TEMPO.has(s.id);
     $('side').textContent=(BAND_IDS.has(s.id)?`גומייה: ${bandColor(s.id)} · `:'')+(ex.side?'צד ראשון':(s.type==='work'&&strengthMode(PL.plan)?(tempo?'ירידה בשלוש שניות · מאמץ 7–8 מתוך 10':'מאמץ 7–8 מתוך 10'):''));
     const prev=PL.plan.steps[PL.i-1];const announced=prev&&(prev.type==='rest'||prev.type==='ready');
     say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:''));
@@ -1280,7 +1280,10 @@ function tick(now){
       if(ex.side&&before>half&&PL.left<=half){say('החליפי צד','Switch sides');$('side').textContent='צד שני';beep(660,.15)}
       if(!ex.side&&s.dur>=25&&before>half&&PL.left<=half){$('tip').textContent=ex.tips[1];say(ex.tips[1],EN[s.id][2])}
       if(ex.side&&before>half-4&&PL.left<=half-4)$('tip').textContent=ex.tips[1];
-      if(s.type==='work'&&s.dur>=30&&before>10&&PL.left<=10){const ef=strengthMode(PL.plan)&&Math.random()<0.6;const k=Math.floor(Math.random()*4);say('עוד עשר שניות. '+(ef?EFFORT[k]:CHEERS[k]),'Ten seconds. '+(ef?EN_EFFORT[k]:EN_CHEERS[k]))}
+      const burn=s.type==='work'&&PL.plan.mode==='strength'&&BURN.has(s.id);
+      if(burn&&ex.side&&before>half+10&&PL.left<=half+10)say('עשר שניות אחרונות לצד הזה: פולסים קטנים למטה','Last ten seconds on this side: small pulses at the bottom');
+      if(burn&&before>10&&PL.left<=10)say('עשר שניות אחרונות: פולסים קטנים למטה, לא עוצרות','Last ten seconds: small pulses at the bottom. Don\'t stop');
+      else if(s.type==='work'&&s.dur>=30&&before>10&&PL.left<=10){const ef=strengthMode(PL.plan)&&Math.random()<0.6;const k=Math.floor(Math.random()*4);say('עוד עשר שניות. '+(ef?EFFORT[k]:CHEERS[k]),'Ten seconds. '+(ef?EN_EFFORT[k]:EN_CHEERS[k]))}
     }
     for(const b of [3,2,1])if(before>b&&PL.left<=b)beep(b===1?988:784,.12);
     if(PL.left<=0){advance(1)}
