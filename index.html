@@ -810,11 +810,19 @@ function dbSet(){return [...new Set(String(S.dbSet||'').split(/[,،\s]+/).map(x=
 const hasDB=()=>dbSet().length>0;
 function dbIdx(id){const n=dbSet().length;const st=DB_UPPER.has(id)?0:Math.floor((n-1)/2);const i=(S.dbLvl&&S.dbLvl[id]!=null)?S.dbLvl[id]:st;return Math.max(0,Math.min(n-1,i))}
 const dbKg=id=>dbSet()[dbIdx(id)];
-const isDB=id=>DB_IDS.has(id)&&hasDB();
-const dbTag=id=>(EX[id].db==='two'?'2 × ':'')+dbKg(id)+' ק"ג';
+/* upper-body isolation moves switch to bands when her lightest dumbbell is heavier than this */
+const DB_MAX={dblat:5,dbcurlpress:8};
+const dbUsable=id=>hasDB()&&!(DB_MAX[id]&&dbSet()[0]>DB_MAX[id]);
+const isDB=id=>DB_IDS.has(id)&&dbUsable(id);
+/* when the weight can't go up: harder reps */
+const XL=['','עצירה של שתי שניות למטה','חזרה וחצי: יורדת, עולה חצי, יורדת שוב ועולה עד הסוף'];
+const XL_TAG=['',' + עצירה',' + חזרה וחצי'];
+const XL_EN=['','Pause two seconds at the bottom','One and a half reps: down, half up, down again, then all the way up'];
+const xLvl=id=>Math.max(0,Math.min(2,(S.xLvl&&S.xLvl[id])||0));
+const dbTag=id=>(EX[id].db==='two'?'2 × ':'')+dbKg(id)+' ק"ג'+XL_TAG[xLvl(id)];
 const dbSay=id=>EX[id].db==='two'?`משקולות של ${dbKg(id)} קילו`:`משקולת של ${dbKg(id)} קילו`;
 const dbSayEn=id=>`${dbKg(id)} kilo dumbbell`+(EX[id].db==='two'?'s':'');
-function resolveEx(id){return DB_IDS.has(id)&&!hasDB()?(bandsOn()?DB_ALT[id][0]:DB_ALT[id][1]):id}
+function resolveEx(id){return DB_IDS.has(id)&&!dbUsable(id)?(bandsOn()?DB_ALT[id][0]:DB_ALT[id][1]):id}
 const BAND_IDS=new Set(['bandrow','facepull','pullapart','chestpress','bandsquat','bandrdl','bandpress','goblet','bandsumo','latraise','curlpress']);
 const BAND_START={bandsquat:1,bandrdl:1,goblet:1,bandsumo:1};
 /* each slot is a ladder: easy twice in a row moves it up one rung; at the top a band slot moves up one colour */
@@ -887,11 +895,13 @@ function ladPos(sk){S.ladder=S.ladder||{};const a=S.ladder[sk]||[];return LADDER
 function slotIds(sk){const pos=ladPos(sk);return LADDERS[sk].map((r,i)=>r[pos[i]])}
 /* returns the list of changes made, in Hebrew */
 function ladStep(sk,d){
-  const pos=ladPos(sk);const out=[];const n=bandSet().length;S.bandLvl=S.bandLvl||{};S.dbLvl=S.dbLvl||{};const W=dbSet();
+  const pos=ladPos(sk);const out=[];const n=bandSet().length;S.bandLvl=S.bandLvl||{};S.dbLvl=S.dbLvl||{};S.xLvl=S.xLvl||{};const W=dbSet();
   LADDERS[sk].forEach((r,i)=>{const id=r[pos[i]];
     if(isDB(id)){const b=dbIdx(id),nb=b+d;
       if(nb>=0&&nb<W.length){if(LADSNAP)LADSNAP.d.push([id,S.dbLvl[id]]);S.dbLvl[id]=nb;out.push(`${EX[id].n}: ${W[nb]} ק"ג`)}
       else if(d>0&&pos[i]<r.length-1){pos[i]++;const nid=r[pos[i]];if(LADSNAP)LADSNAP.d.push([nid,S.dbLvl[nid]]);S.dbLvl[nid]=Math.max(0,b-1);out.push(`${EX[id].n} ← ${EX[nid].n}, ${W[Math.max(0,b-1)]} ק"ג`)}
+      else if(d>0&&xLvl(id)<2){if(LADSNAP)LADSNAP.x.push([id,S.xLvl[id]]);S.xLvl[id]=xLvl(id)+1;out.push(`${EX[id].n}: ${XL[S.xLvl[id]].split(':')[0]}`)}
+      else if(d<0&&xLvl(id)>0){if(LADSNAP)LADSNAP.x.push([id,S.xLvl[id]]);S.xLvl[id]=xLvl(id)-1;out.push(`${EX[id].n}: `+(S.xLvl[id]?XL[S.xLvl[id]].split(':')[0]:'בלי תוספת'))}
       else if(d<0&&pos[i]>0){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
       return}
     if(d>0&&pos[i]<r.length-1){pos[i]++;out.push(`${EX[resolveEx(id)].n} ← ${EX[resolveEx(r[pos[i]])].n}`)}
@@ -903,9 +913,9 @@ function ladStep(sk,d){
 let LADSNAP=null;
 function ladFeel(f){
   if(!LAST||!LAST.sk)return '';
-  if(!LADSNAP)LADSNAP={j:JSON.stringify({l:S.ladder||{},t:S.ladTrack||{}}),b:[],d:[]};
+  if(!LADSNAP)LADSNAP={j:JSON.stringify({l:S.ladder||{},t:S.ladTrack||{}}),b:[],d:[],x:[]};
   const o=JSON.parse(LADSNAP.j);S.ladder=o.l;S.ladTrack=o.t;S.bandLvl=S.bandLvl||{};
-  LADSNAP.b.forEach(([id,v])=>{if(v==null)delete S.bandLvl[id];else S.bandLvl[id]=v});LADSNAP.b=[];S.dbLvl=S.dbLvl||{};LADSNAP.d.reverse().forEach(([id,v])=>{if(v==null)delete S.dbLvl[id];else S.dbLvl[id]=v});LADSNAP.d=[];
+  LADSNAP.b.forEach(([id,v])=>{if(v==null)delete S.bandLvl[id];else S.bandLvl[id]=v});LADSNAP.b=[];S.dbLvl=S.dbLvl||{};LADSNAP.d.reverse().forEach(([id,v])=>{if(v==null)delete S.dbLvl[id];else S.dbLvl[id]=v});LADSNAP.d=[];S.xLvl=S.xLvl||{};LADSNAP.x.reverse().forEach(([id,v])=>{if(v==null)delete S.xLvl[id];else S.xLvl[id]=v});LADSNAP.x=[];
   const sk=LAST.sk;const t=S.ladTrack[sk]||{easy:0,hard:0};
   if(f==='easy'){t.easy++;t.hard=0}else if(f==='hard'){t.hard++;t.easy=0}else{t.easy=0;t.hard=0}
   let msg='';
@@ -968,7 +978,7 @@ function kcalOf(plan,upto){let t=0,k=0;for(const s of plan.steps){const d=Math.m
 
 /* ================= STATE ================= */
 const KEY='hilla-8min-v1';
-let S={v:2,points:0,xp:0,sessions:[],start:null,freezes:2,frozen:[],badges:{},tests:[],weights:[],kg:68,reroll:0,settings:{voice:true,rate:1,beep:true}};
+let S={v:2,points:0,xp:0,sessions:[],start:null,freezes:2,frozen:[],badges:{},tests:[],weights:[],kg:68,reroll:0,dbSet:'12.5',settings:{voice:true,rate:1,beep:true,bands:true}};
 function norm(x){const d={...S,...x};d.settings={...S.settings,...(x.settings||{})};['frozen','tests','weights','sessions'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});if(!d.badges||typeof d.badges!=='object')d.badges={};d.v=2;return d}
 function lsLoad(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v)return x}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -1307,7 +1317,7 @@ function enterStep(){
     const tempo=s.type==='work'&&strengthMode(PL.plan)&&(PL.plan.level>=3||!!PL.plan.sk)&&TEMPO.has(s.id);
     $('side').textContent=(isDB(s.id)?`משקולת: ${dbTag(s.id)} · `:'')+(BAND_IDS.has(s.id)?`גומייה: ${bandColor(s.id)} · `:'')+(ex.side?'צד ראשון':(s.type==='work'&&strengthMode(PL.plan)?(tempo?'ירידה בשלוש שניות · מאמץ 7–8 מתוך 10':'מאמץ 7–8 מתוך 10'):''));
     const prev=PL.plan.steps[PL.i-1];const announced=prev&&(prev.type==='rest'||prev.type==='ready');
-    say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:'')+(isDB(s.id)?`. ${dbSay(s.id)}.`:''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:'')+(isDB(s.id)?`. ${dbSayEn(s.id)}.`:''));
+    say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:'')+(isDB(s.id)?`. ${dbSay(s.id)}.`+(xLvl(s.id)?` ${XL[xLvl(s.id)]}.`:''):''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:'')+(isDB(s.id)?`. ${dbSayEn(s.id)}.`+(xLvl(s.id)?` ${XL_EN[xLvl(s.id)]}.`:''):''));
     if(!nx&&s.type!=='cool')setTimeout(()=>say('האחרון, תני הכל','Last one. Give it everything',false),2500);
     beep(1046,.18);
   }
