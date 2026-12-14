@@ -269,6 +269,7 @@ select{font:inherit;font-size:15px;max-width:60%;padding:6px 8px;border-radius:1
       <div class="row"><span style="font-weight:600">שפת ההדרכה</span><div class="seg" id="lang" role="group" aria-label="שפת ההדרכה"><button data-l="en" aria-pressed="true">English</button><button data-l="he" aria-pressed="false">עברית</button></div></div>
       <div class="row"><label for="vSel">קול</label><select id="vSel"></select></div>
       <div class="row"><label for="vRate">מהירות דיבור</label><input type="range" id="vRate" min="0.7" max="1.3" step="0.05" value="1"></div>
+      <div class="row"><label for="dbSetIn">המשקולות שלך בק"ג</label><input id="dbSetIn" type="text" inputmode="decimal" placeholder="למשל 2, 4, 6" style="max-width:55%;font:inherit;font-size:15px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></div>
       <div class="row"><label for="bandSetIn">הגומיות שלך, מהקלה לכבדה</label><input id="bandSetIn" type="text" style="max-width:55%;font:inherit;font-size:15px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></div>
       <div class="row"><label for="bOn">צלילים</label><input type="checkbox" id="bOn" checked></div>
       <div class="row"><span class="note" id="vstatus">בודקת קולות…</span><button class="btn2" id="vTest">נסי את הקול</button></div>
@@ -493,6 +494,8 @@ function figSVG(ex,ph,swap,bed){
   // near side
   s+=seg(J.L1,J.k1,11,C)+seg(J.k1,J.n1,10,C)+seg(J.n1,J.t1,6,C);
   s+=seg(J.A1,J.e1,9,C)+seg(J.e1,J.w1,8,C);
+  if(ex.db){const pts=ex.db==='one'?[[(J.w1[0]+J.w2[0])/2,(J.w1[1]+J.w2[1])/2]]:ex.db==='hip'?[[J.hip[0],J.hip[1]-10]]:[J.w1,J.w2];
+    pts.forEach(q=>{s+=`<g fill="var(--sun)"><rect x="${f1(q[0]-8)}" y="${f1(q[1]-2)}" width="16" height="4" rx="2"/><rect x="${f1(q[0]-11)}" y="${f1(q[1]-6)}" width="5" height="12" rx="2"/><rect x="${f1(q[0]+6)}" y="${f1(q[1]-6)}" width="5" height="12" rx="2"/></g>`})}
   return s;
 }
 
@@ -761,15 +764,66 @@ Object.assign(EN,{
  kneetuck:['Knee tuck crunch','Lie down, legs straight and just off the floor','Pull your knees in and lift your shoulders. Return slowly'],
  vup:['V-up','Arms and legs straight. Fold up into a V','Bend your knees a little if you need to. Lower slowly, no flopping']
 });
+/* ---- dumbbell exercises (the main daily workout) ---- */
+const mkDB=(base,o)=>{const e={...EX[base],...o};delete e.band;if(e.prop==='door')delete e.prop;return e};
+Object.assign(EX,{
+ dbgoblet:mkDB('goblet',{n:'סקוואט גביע עם משקולת, עקבים מוגבהים',db:'one',tips:['העקבים על ספר, משקולת אחת אנכית צמודה לחזה','יורדת עמוק עם גב ישר, הברכיים קדימה מעל הבהונות']}),
+ dbsplit:mkDB('splitsquat',{n:'ספליט סקוואט עם משקולות',db:'two',tips:['משקולת בכל יד, רגל אחת קדימה ורגל אחת מאחור','יורדת ישר למטה עד שהברך האחורית כמעט נוגעת ברצפה']}),
+ dbbulg:mkDB('bulgarian',{n:'סקוואט בולגרי עם משקולות',db:'two',tips:['כף הרגל האחורית על כיסא, משקולת בכל יד','יורדת לאט, רוב המשקל על הרגל הקדמית']}),
+ dbbridge:mkDB('bridge',{n:'גשר ישבן עם משקולת',db:'hip',tips:['משקולת על עצמות האגן, מחזיקה אותה בשתי הידיים','עולה בכיווץ חזק של הישבן, ונשארת שנייה למעלה']}),
+ dbslbridge:mkDB('slbridge',{n:'גשר על רגל אחת עם משקולת',db:'hip',tips:['משקולת על האגן, רגל אחת באוויר','עולה מהעקב של הרגל שעל הרצפה, האגן נשאר ישר']}),
+ dbrdl:mkDB('bandrdl',{n:'דדליפט רומני עם משקולות',db:'two',tips:['משקולת בכל יד מול הירכיים, ברכיים רכות','אגן אחורה עם גב ישר עד מתיחה מאחורי הירך, ועולה בכיווץ של הישבן']}),
+ dbsldl:mkDB('sldl',{n:'דדליפט על רגל אחת עם משקולות',db:'two',tips:['משקולת בכל יד, רגל אחת הולכת אחורה','הגוף יורד קדימה כמו נדנדה, הגב נשאר ישר']}),
+ dblunge:mkDB('lunge',{n:"לאנג' לאחור עם משקולות",db:'two',tips:['משקולת בכל יד, צעד ארוך אחורה','הברך הקדמית מעל הקרסול, ודוחפת מהעקב הקדמי חזרה']}),
+ dbelev:mkDB('elevlunge',{n:"לאנג' מוגבה עם משקולות",db:'two',tips:['הרגל הקדמית על ספר או מדרגה, משקולת בכל יד','יורדת עמוק, רוב המשקל קדימה']}),
+ dbsumo:mkDB('bandsumo',{fr:EX.bandsumo.fr.map(f=>({...f,a1:22,f1:-150,a2:-22,f2:150})),n:'סקוואט סומו עם משקולת',db:'one',tips:['רגליים רחבות, משקולת אחת אנכית ליד החזה','הברכיים לכיוון הבהונות, ועולה בכיווץ של הישבן']}),
+ dbrow:{n:'חתירה בהטיה עם משקולות',b:'ST',anchor:'n1',db:'two',per:3.4,fr:[{t:115,h:112,a1:2,f1:0,a2:0,f2:-2,l1:12,s1:-6,l2:12,s2:-6},{t:115,h:112,a1:-78,f1:2,a2:-80,f2:0,l1:12,s1:-6,l2:12,s2:-6}],tips:['משקולת בכל יד, נוטה קדימה עם גב ישר וברכיים רכות','מושכת את המרפקים לאחור לכיוון המותניים, וחוזרת לאט']},
+ dbcurlpress:mkDB('curlpress',{n:'כפיפה ולחיצה עם משקולות',db:'two',tips:['משקולת בכל יד, ידיים לצד הגוף','כפיפה עד הכתפיים, לחיצה מעל הראש, ויורדת לאט באותה דרך']}),
+ dblat:mkDB('latraise',{n:'הרמה לצדדים עם משקולות',db:'two',tips:['משקולת קלה בכל יד, מרפקים רכים','מרימה לצדדים עד גובה הכתפיים, ויורדת לאט']}),
+ cgwall:mkDB('wallpush',{n:'שכיבות סמיכה צמודות על הקיר',tips:['ידיים על הקיר ברוחב הכתפיים','המרפקים צמודים לגוף בירידה, לא נפתחים לצדדים']}),
+ cgknee:mkDB('kneepush',{n:'שכיבות סמיכה צמודות על הברכיים',tips:['ידיים מתחת לכתפיים, על הברכיים','המרפקים צמודים לגוף, יורדת לאט בשלוש שניות']}),
+ cgpush:mkDB('pushup',{n:'שכיבות סמיכה צמודות',tips:['ידיים מתחת לכתפיים, גוף ישר כמו קרש','המרפקים צמודים לגוף, יורדת לאט בשלוש שניות']})
+});
+Object.assign(EN,{
+ dbgoblet:['Heels elevated goblet squat','Heels on a book. One dumbbell upright at your chest','Go deep with a flat back. Knees travel over your toes'],
+ dbsplit:['Dumbbell split squat','A dumbbell in each hand, one foot forward, one back','Drop straight down until your back knee nearly touches'],
+ dbbulg:['Dumbbell Bulgarian split squat','Back foot on a chair, a dumbbell in each hand','Lower slowly. Most of your weight on the front leg'],
+ dbbridge:['Weighted glute bridge','Dumbbell on your hip bones, both hands on it','Squeeze your glutes hard to lift, and hold one second at the top'],
+ dbslbridge:['Weighted single leg bridge','Dumbbell on your hips, one leg up','Drive through the heel on the floor. Keep your hips level'],
+ dbrdl:['Dumbbell Romanian deadlift','A dumbbell in each hand, soft knees','Hips back, flat back, feel the stretch, then squeeze your glutes up'],
+ dbsldl:['Dumbbell single leg deadlift','A dumbbell in each hand, one leg goes back','Body forward like a seesaw. Flat back'],
+ dblunge:['Dumbbell reverse lunge','A dumbbell in each hand. Long step back','Front knee over the ankle. Push through the front heel'],
+ dbelev:['Dumbbell elevated lunge','Front foot on a step, a dumbbell in each hand','Go deep. Weight forward'],
+ dbsumo:['Dumbbell sumo squat','Wide stance, one dumbbell upright at your chest','Knees follow your toes. Squeeze your glutes to stand'],
+ dbrow:['Bent over dumbbell row','Hinge forward with a flat back, soft knees','Pull your elbows back toward your waist, and lower slowly'],
+ dbcurlpress:['Dumbbell curl and press','A dumbbell in each hand, arms by your sides','Curl to your shoulders, press overhead, then lower slowly'],
+ dblat:['Dumbbell lateral raise','A light dumbbell in each hand, soft elbows','Raise to shoulder height, and lower slowly'],
+ cgwall:['Close grip wall push-up','Hands on the wall, shoulder width','Elbows hug your body on the way down'],
+ cgknee:['Close grip knee push-up','Hands under your shoulders, on your knees','Elbows hug your body. Three seconds down'],
+ cgpush:['Close grip push-up','Hands under your shoulders. Body straight as a plank','Elbows hug your body. Three seconds down']
+});
+const DB_IDS=new Set(['dbgoblet','dbsplit','dbbulg','dbbridge','dbslbridge','dbrdl','dbsldl','dblunge','dbelev','dbsumo','dbrow','dbcurlpress','dblat']);
+const DB_UPPER=new Set(['dbrow','dbcurlpress','dblat']);
+/* without dumbbells: [band version, bodyweight version] */
+const DB_ALT={dbgoblet:['goblet','squat'],dbsplit:['splitsquat','splitsquat'],dbbulg:['bulgarian','bulgarian'],dbbridge:['bridgepulse','bridge'],dbslbridge:['slbridge','slbridge'],dbrdl:['bandrdl','goodmorning'],dbsldl:['sldl','sldl'],dblunge:['lunge','lunge'],dbelev:['elevlunge','elevlunge'],dbsumo:['bandsumo','sumo'],dbrow:['bandrow','towelrow'],dbcurlpress:['curlpress','wyraise'],dblat:['latraise','yraise']};
+function dbSet(){return [...new Set(String(S.dbSet||'').split(/[,،\s]+/).map(x=>parseFloat(x)).filter(x=>x>0))].sort((a,b)=>a-b)}
+const hasDB=()=>dbSet().length>0;
+function dbIdx(id){const n=dbSet().length;const st=DB_UPPER.has(id)?0:Math.floor((n-1)/2);const i=(S.dbLvl&&S.dbLvl[id]!=null)?S.dbLvl[id]:st;return Math.max(0,Math.min(n-1,i))}
+const dbKg=id=>dbSet()[dbIdx(id)];
+const isDB=id=>DB_IDS.has(id)&&hasDB();
+const dbTag=id=>(EX[id].db==='two'?'2 × ':'')+dbKg(id)+' ק"ג';
+const dbSay=id=>EX[id].db==='two'?`משקולות של ${dbKg(id)} קילו`:`משקולת של ${dbKg(id)} קילו`;
+const dbSayEn=id=>`${dbKg(id)} kilo dumbbell`+(EX[id].db==='two'?'s':'');
+function resolveEx(id){return DB_IDS.has(id)&&!hasDB()?(bandsOn()?DB_ALT[id][0]:DB_ALT[id][1]):id}
 const BAND_IDS=new Set(['bandrow','facepull','pullapart','chestpress','bandsquat','bandrdl','bandpress','goblet','bandsumo','latraise','curlpress']);
 const BAND_START={bandsquat:1,bandrdl:1,goblet:1,bandsumo:1};
 /* each slot is a ladder: easy twice in a row moves it up one rung; at the top a band slot moves up one colour */
 const LADDERS={
-  A:[['splitsquat','bulgarian'],['bridge','bridgepulse','slbridge'],['squat','goblet'],['wallpush','kneepush','pushup'],['latraise'],['kneetuck','vup']],
-  B:[['lunge','elevlunge'],['bandrdl','sldl'],['sumo','bandsumo'],['bandrow'],['curlpress'],['deadbug','bicycle']]
+  A:[['dbgoblet'],['dbsplit','dbbulg'],['dbbridge','dbslbridge'],['cgwall','cgknee','cgpush'],['dblat'],['kneetuck','vup']],
+  B:[['dbrdl','dbsldl'],['dblunge','dbelev'],['dbsumo'],['dbrow'],['dbcurlpress'],['deadbug','bicycle']]
 };
-const BURN=new Set(['splitsquat','bulgarian','elevlunge','lunge','squat','goblet','sumo','bandsumo','bridge','slbridge']);
-const SK_NAME={A:['כוח א: רגליים, ישבן ודחיפה','Strength A: legs, glutes and push'],B:['כוח ב: ישבן, גב וידיים','Strength B: glutes, back and arms']};
+const BURN=new Set(['dbgoblet','dbsplit','dbbulg','dbbridge','dbslbridge','dblunge','dbelev','dbsumo','splitsquat','bulgarian','elevlunge','lunge','squat','goblet','sumo','bandsumo','bridge','slbridge']);
+const SK_NAME={A:['יום א: רגליים, ישבן ודחיפה','Day A: legs, glutes and push'],B:['יום ב: ישבן, גב וידיים','Day B: glutes, back and arms']};
 const COLOR_EN={'צהוב':'yellow','אדום':'red','ירוק':'green','כחול':'blue','שחור':'black','סגול':'purple','כתום':'orange','ורוד':'pink','אפור':'gray','לבן':'white','חום':'brown','תכלת':'light blue'};
 /* ================= HELPERS ================= */
 const $=id=>document.getElementById(id);
@@ -828,25 +882,30 @@ function pickPool(pool,L,r,k,avoid,seen){
     const id=wpick(r,cc,([id,t])=>(1+t/L)*(seen.has(id)?1:1.5)*bW(id))[0];used.add(id);out.push(id)}
   return out;
 }
-function nextSK(){const l=[...S.sessions].reverse().find(s=>s.mode==='strength'&&s.sk);return l&&l.sk==='A'?'B':'A'}
+function nextSK(){const l=[...S.sessions].reverse().find(s=>(s.mode==='strength'||s.mode==='full')&&s.sk);return l&&l.sk==='A'?'B':'A'}
 function ladPos(sk){S.ladder=S.ladder||{};const a=S.ladder[sk]||[];return LADDERS[sk].map((r,i)=>Math.max(0,Math.min(r.length-1,a[i]||0)))}
 function slotIds(sk){const pos=ladPos(sk);return LADDERS[sk].map((r,i)=>r[pos[i]])}
 /* returns the list of changes made, in Hebrew */
 function ladStep(sk,d){
-  const pos=ladPos(sk);const out=[];const n=bandSet().length;S.bandLvl=S.bandLvl||{};
+  const pos=ladPos(sk);const out=[];const n=bandSet().length;S.bandLvl=S.bandLvl||{};S.dbLvl=S.dbLvl||{};const W=dbSet();
   LADDERS[sk].forEach((r,i)=>{const id=r[pos[i]];
-    if(d>0&&pos[i]<r.length-1){pos[i]++;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
-    else if(d<0&&pos[i]>0&&!BAND_IDS.has(id)){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
-    else if(BAND_IDS.has(id)){const b=bandIdx(id),nb=Math.max(0,Math.min(n-1,b+d));if(nb!==b){if(LADSNAP)LADSNAP.b.push([id,S.bandLvl[id]]);S.bandLvl[id]=nb;out.push(`${EX[id].n}: צבע ${bandSet()[nb]}`)}}
+    if(isDB(id)){const b=dbIdx(id),nb=b+d;
+      if(nb>=0&&nb<W.length){if(LADSNAP)LADSNAP.d.push([id,S.dbLvl[id]]);S.dbLvl[id]=nb;out.push(`${EX[id].n}: ${W[nb]} ק"ג`)}
+      else if(d>0&&pos[i]<r.length-1){pos[i]++;const nid=r[pos[i]];if(LADSNAP)LADSNAP.d.push([nid,S.dbLvl[nid]]);S.dbLvl[nid]=Math.max(0,b-1);out.push(`${EX[id].n} ← ${EX[nid].n}, ${W[Math.max(0,b-1)]} ק"ג`)}
+      else if(d<0&&pos[i]>0){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
+      return}
+    if(d>0&&pos[i]<r.length-1){pos[i]++;out.push(`${EX[resolveEx(id)].n} ← ${EX[resolveEx(r[pos[i]])].n}`)}
+    else if(d<0&&pos[i]>0&&!BAND_IDS.has(resolveEx(id))){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
+    else if(BAND_IDS.has(resolveEx(id))){const id2=resolveEx(id);const b=bandIdx(id2),nb=Math.max(0,Math.min(n-1,b+d));if(nb!==b){if(LADSNAP)LADSNAP.b.push([id2,S.bandLvl[id2]]);S.bandLvl[id2]=nb;out.push(`${EX[id2].n}: צבע ${bandSet()[nb]}`)}}
   });
   S.ladder[sk]=pos;return out;
 }
 let LADSNAP=null;
 function ladFeel(f){
-  if(!LAST||LAST.mode!=='strength'||!LAST.sk)return '';
-  if(!LADSNAP)LADSNAP={j:JSON.stringify({l:S.ladder||{},t:S.ladTrack||{}}),b:[]};
+  if(!LAST||!LAST.sk)return '';
+  if(!LADSNAP)LADSNAP={j:JSON.stringify({l:S.ladder||{},t:S.ladTrack||{}}),b:[],d:[]};
   const o=JSON.parse(LADSNAP.j);S.ladder=o.l;S.ladTrack=o.t;S.bandLvl=S.bandLvl||{};
-  LADSNAP.b.forEach(([id,v])=>{if(v==null)delete S.bandLvl[id];else S.bandLvl[id]=v});LADSNAP.b=[];
+  LADSNAP.b.forEach(([id,v])=>{if(v==null)delete S.bandLvl[id];else S.bandLvl[id]=v});LADSNAP.b=[];S.dbLvl=S.dbLvl||{};LADSNAP.d.reverse().forEach(([id,v])=>{if(v==null)delete S.dbLvl[id];else S.dbLvl[id]=v});LADSNAP.d=[];
   const sk=LAST.sk;const t=S.ladTrack[sk]||{easy:0,hard:0};
   if(f==='easy'){t.easy++;t.hard=0}else if(f==='hard'){t.hard++;t.easy=0}else{t.easy=0;t.hard=0}
   let msg='';
@@ -862,32 +921,17 @@ function buildPlan(mode,L,n,reroll){
   const seen=seenSet();
   const steps=[];const add=(type,id,dur,extra)=>steps.push({type,id,dur,...(extra||{})});
   let title='',titleEn='',fmt='classic';
-  if(mode==='full'){
-    const F=FOCUS[n%3];title=F.name;titleEn=F.en;
-    const fl=['classic','double','pyramid'].concat(L>=4?['tabata']:[]);
-    fmt=fl[(n+reroll)%fl.length];
-    const warm=shuffle(r,WARMS.filter(([,t])=>t<=L).map(x=>x[0])).slice(0,2);
-    warm.forEach(id=>add('warm',id,30));
-    const k=fmt==='double'?3:fmt==='tabata'?4:6;
-    const used=new Set(warm);const ex=[];
-    F.slots.slice(0,k).forEach(g=>{const id=pickG(g,L,r,used,avoid,seen);used.add(id);ex.push(id)});
-    if(fmt==='classic'){ex.forEach((id,i)=>{add('work',id,w);if(i<ex.length-1)add('rest',null,R)})}
-    if(fmt==='pyramid'){const d=[w-10,w-5,w,w,w-5,w-10].map(x=>Math.max(20,x));ex.forEach((id,i)=>{add('work',id,d[i]);if(i<ex.length-1)add('rest',null,R)})}
-    if(fmt==='double'){for(let rd=1;rd<=2;rd++){ex.forEach((id,i)=>{add('work',id,w,{round:rd});if(i<ex.length-1)add('rest',null,R)});if(rd===1)add('rest',null,R+10,{roundBreak:2})}}
-    if(fmt==='tabata'){for(let rd=1;rd<=2;rd++){ex.forEach((id,i)=>{add('work',id,20,{round:rd,hard:1});if(i<ex.length-1)add('rest',null,10)});if(rd===1)add('rest',null,25,{roundBreak:2})}}
-    add('rest',null,8);
-    shuffle(r,STRETCH.filter(id=>!avoid.has(id))).slice(0,3).forEach(id=>add('cool',id,30));
-  } else if(mode==='strength'){
+  if(mode==='full'||mode==='strength'){
     const sk=nextSK();title=SK_NAME[sk][0];titleEn=SK_NAME[sk][1];fmt='double';
     ['march','armcircles'].forEach(id=>add('warm',id,20));
-    const ex=slotIds(sk);const wd=id=>EX[id].side?50:40;
+    const ex=slotIds(sk).map(resolveEx);const wd=id=>EX[id].side?50:40;
     ex.forEach((id,i)=>{add('work',id,wd(id),i<3?{round:1}:{});if(i<ex.length-1)add('rest',null,12)});
     add('rest',null,20,{roundBreak:2,part:1});
     ex.slice(0,3).forEach((id,i)=>{add('work',id,wd(id),{round:2});if(i<2)add('rest',null,12)});
     shuffle(r,STRETCH.filter(id=>!avoid.has(id))).slice(0,2).forEach(id=>add('cool',id,20));
     steps.unshift({type:'ready',id:steps[0].id,dur:10});
     const secs=steps.reduce((s,x)=>s+x.dur,0);
-    const plan={mode,title,titleEn,fmt,steps,secs,level:L,sk};plan.kcal=kcalOf(plan,secs);return plan;
+    const plan={mode:'full',title,titleEn,fmt,steps,secs,level:L,sk};plan.kcal=kcalOf(plan,secs);return plan;
   } else if(mode==='chair'){
     title='ליד המחשב';titleEn='At your desk';
     add('warm','smarch',40);
@@ -929,7 +973,7 @@ function norm(x){const d={...S,...x};d.settings={...S.settings,...(x.settings||{
 function lsLoad(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v)return x}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const loc=lsLoad(); if(loc) S=norm(loc);
-let dbRef=null;const VER='גרסה 10';let SYNC='';function setSync(t){SYNC=t;const el=$('sync');if(el)el.textContent=VER+' · '+t}
+let dbRef=null;const VER='גרסה 11';let SYNC='';function setSync(t){SYNC=t;const el=$('sync');if(el)el.textContent=VER+' · '+t}
 const SEED={v:2,points:2,xp:160,start:'2026-11-09',freezes:2,frozen:[],badges:{first:'2026-11-09',test1:'2026-11-09'},tests:[{d:'2026-11-09',chair:null,push:null,pushVar:'wallpush',plank:null}],weights:[],kg:68,reroll:0,settings:{voice:true,rate:1,beep:true,lang:'en'},sessions:[{d:'2026-11-09',ts:1794222000000,mode:'full',fmt:'classic',level:1,secs:450,kcal:25,ids:['march','armcircles','calf','bridge','sidecrunch','sitstand','standkick','deadbug'],feel:'ok',eB:null,eA:null,partial:false,xp:110}]};
 function initDB(){
   if(!loc){S=norm(JSON.parse(JSON.stringify(SEED)));lsSave();render()}
@@ -1040,7 +1084,7 @@ function checkBadges(extra){const c=badgeCtx(extra);const got=[];BADGES.forEach(
 
 /* ================= HOME ================= */
 let MODE='full',VIEW='home';
-const MODES=[['full','אימון יומי','כ-8 דקות, משתנה כל יום'],['chair','ליד המחשב','כ-6 דקות, עם כיסא'],['bed','במיטה','כ-6 דקות, שוכבת'],['posture','הפסקת יציבה','3 דקות'],['strength','אימון כוח א/ב','כ-10 דקות, עם גומיות']];
+const MODES=[['full','אימון יומי','כ-10 דקות, עם משקולות'],['chair','ליד המחשב','כ-6 דקות, עם כיסא'],['bed','במיטה','כ-6 דקות, שוכבת'],['posture','הפסקת יציבה','3 דקות']];
 const HEB_DAYS=['א','ב','ג','ד','ה','ו','ש'];
 const thumbs=[];
 function fullCount(){return S.sessions.filter(s=>s.mode==='full').length}
@@ -1080,7 +1124,7 @@ function render(){
   MODES.forEach(([id,t,s])=>{const b=document.createElement('button');b.className='mode';b.setAttribute('aria-pressed',MODE===id);b.innerHTML=`<b>${t}</b><span>${s}</span>`;b.onclick=()=>{MODE=id;render()};mm.appendChild(b)});
   // plan
   const plan=buildPlan(MODE,L,MODE==='full'?fullCount():S.sessions.length,S.reroll||0);
-  $('fmt').textContent=MODE==='full'?FORMATS[plan.fmt]:MODE==='strength'?'סבב ועוד חצי':'קלאסי';
+  $('fmt').textContent=plan.sk?'סבב ועוד חצי':'קלאסי';
   $('plantitle').textContent=plan.title;
   const dn=$('doneNote');dn.hidden=!doneToday;
   if(doneToday){const t=S.sessions.filter(s=>s.d===today());dn.innerHTML=`<b>✓ האימון של היום בוצע</b> (${t.map(s=>({full:'אימון יומי',chair:'ליד המחשב',bed:'במיטה',posture:'הפסקת יציבה',strength:'אימון כוח'})[s.mode]).join(', ')}). מה שמופיע למטה הוא <b>האימון הבא</b>, למחר. אפשר לעשות אותו עכשיו כבונוס, אבל לא חייבים.`}
@@ -1095,12 +1139,12 @@ function render(){
     if(s.type==='rest'||s.type==='ready')return;
     if(s.round===2)return;
     const ex=EX[s.id];const li=document.createElement('li');
-    const tag=(BAND_IDS.has(s.id)?`<span class="tag band">גומייה: ${bandColor(s.id)}</span>`:'')+(s.type==='warm'?'<span class="tag w">חימום</span>':s.type==='cool'?'<span class="tag c">מתיחה</span>':(!seen.has(s.id)&&S.sessions.length?'<span class="tag new">חדש!</span>':''));
+    const tag=(isDB(s.id)?`<span class="tag band">משקולת: ${dbTag(s.id)}</span>`:'')+(BAND_IDS.has(s.id)?`<span class="tag band">גומייה: ${bandColor(s.id)}</span>`:'')+(s.type==='warm'?'<span class="tag w">חימום</span>':s.type==='cool'?'<span class="tag c">מתיחה</span>':(!seen.has(s.id)&&S.sessions.length?'<span class="tag new">חדש!</span>':''));
     const dur=s.round?`${s.dur}×2 שנ׳`:`${s.dur} שנ׳`;
     li.innerHTML=`<svg viewBox="0 0 260 190" aria-hidden="true"></svg><div class="nm"><b>${ex.n}${tag}</b><small>${ex.tips[0]}</small></div><span class="sec">${dur}</span>`;
     ul.appendChild(li);thumbs.push({svg:li.querySelector('svg'),ex,bed:MODE==='bed'});
   });
-  $('bandBtn').setAttribute('aria-pressed',String(bandsOn()));$('bandBtn').textContent=bandsOn()?'🟡 עם גומיות':'🟡 יש גומיות?';$('bandSetIn').value=bandSet().join(', ');
+  $('bandBtn').setAttribute('aria-pressed',String(bandsOn()));$('bandBtn').textContent=bandsOn()?'🟡 עם גומיות':'🟡 יש גומיות?';$('bandSetIn').value=bandSet().join(', ');$('dbSetIn').value=dbSet().join(', ');
   $('vOn').checked=S.settings.voice;$('bOn').checked=S.settings.beep;$('vRate').value=S.settings.rate;pickVoice();
   window.__plan=plan;
   if(VIEW==='stats')renderStats();
@@ -1220,7 +1264,7 @@ function resetEnergy(k){document.querySelectorAll(`.energy[data-k="${k}"] button
 
 /* ================= EFFORT ================= */
 const HOLDS=new Set(['wallsit','plank','kneeplank','bearhold','sidecrunch','march','highknees','stepjack','jacks','climber']);
-const TEMPO=new Set();['legs','push','glute','pull','back'].forEach(g=>GROUPS[g].forEach(([id])=>{if(!HOLDS.has(id))TEMPO.add(id)}));
+const TEMPO=new Set([...DB_IDS,'cgwall','cgknee','cgpush']);['legs','push','glute','pull','back'].forEach(g=>GROUPS[g].forEach(([id])=>{if(!HOLDS.has(id))TEMPO.add(id)}));
 const EFFORT=['אם זה עדיין קל, תאטי ותרדי עמוק יותר','הסוף אמור להיות קשה. זה הרגע שבונה שריר','עוד כמה חזרות טובות, הכי לאט שאפשר','מאמץ שבע או שמונה מתוך עשר. תני עוד קצת'];
 const strengthMode=p=>p.mode==='full'||p.mode==='chair'||p.mode==='bed'||p.mode==='strength';
 ['splitsquat','bulgarian','elevlunge','goblet','bandsumo','latraise','curlpress','kneetuck','vup'].forEach(id=>TEMPO.add(id));
@@ -1252,18 +1296,18 @@ function enterStep(){
     $('tip').textContent=exStep?`הבא: ${EX[exStep.id].n}`:'';
     $('pnext').textContent=exStep&&s.type!=='ready'?EX[exStep.id].tips[0]:'';
     $('side').textContent='';
-    if(s.type==='ready')say(`מתחילות. ${PL.plan.title}.`+(PL.plan.mode==='strength'?' הכלל להיום: ירידה בשלוש שניות, וכל סט נגמר כשנשארות לך רק שתיים או שלוש חזרות.':strengthMode(PL.plan)?' הכלל להיום: כל תרגיל צריך להיגמר קשה, בערך שבע או שמונה מתוך עשר.':'')+` ראשון: ${EX[exStep.id].n}.`,`Let's start. ${PL.plan.titleEn}.`+(strengthMode(PL.plan)?' Today\'s rule: every exercise should end hard. About a seven or eight out of ten.':'')+` First up: ${EN[exStep.id][0]}.`);
+    if(s.type==='ready')say(`מתחילות. ${PL.plan.title}.`+(PL.plan.sk?' הכלל להיום: ירידה בשלוש שניות, וכל סט נגמר כשנשארות לך רק שתיים או שלוש חזרות.':strengthMode(PL.plan)?' הכלל להיום: כל תרגיל צריך להיגמר קשה, בערך שבע או שמונה מתוך עשר.':'')+` ראשון: ${EX[exStep.id].n}.`,`Let's start. ${PL.plan.titleEn}.`+(strengthMode(PL.plan)?' Today\'s rule: every exercise should end hard. About a seven or eight out of ten.':'')+` First up: ${EN[exStep.id][0]}.`);
     else if(s.roundBreak&&s.part)say(`סבב שני, שלושת התרגילים הראשונים. הבא: ${EX[exStep.id].n}`,`Round two, the first three exercises again. Next up: ${EN[exStep.id][0]}`);
     else if(s.roundBreak)say(`חצי עבר. סבב שני, אותם תרגילים. הבא: ${EX[exStep.id].n}`,`Halfway there. Round two, same exercises. Next up: ${EN[exStep.id][0]}`);
-    else if(exStep)say(`מנוחה. הבא: ${EX[exStep.id].n}`+(BAND_IDS.has(exStep.id)?`, עם גומייה ${bandColor(exStep.id)}`:''),`Rest. Next up: ${EN[exStep.id][0]}`+(BAND_IDS.has(exStep.id)?`, with the ${bandColorEn(exStep.id)} band`:''));
+    else if(exStep)say(`מנוחה. הבא: ${EX[exStep.id].n}`+(BAND_IDS.has(exStep.id)?`, עם גומייה ${bandColor(exStep.id)}`:'')+(isDB(exStep.id)?`, עם ${dbSay(exStep.id)}`:''),`Rest. Next up: ${EN[exStep.id][0]}`+(isDB(exStep.id)?`, with ${dbSayEn(exStep.id)}`:'')+(BAND_IDS.has(exStep.id)?`, with the ${bandColorEn(exStep.id)} band`:''));
   } else {
     const ex=EX[s.id];
     $('exname').textContent=ex.n;$('tip').textContent=ex.tips[0];
     const nx=nextExStep(PL.i);$('pnext').textContent=nx?`אחר כך: ${EX[nx.id].n}`:'התרגיל האחרון!';
-    const tempo=s.type==='work'&&strengthMode(PL.plan)&&(PL.plan.level>=3||PL.plan.mode==='strength')&&TEMPO.has(s.id);
-    $('side').textContent=(BAND_IDS.has(s.id)?`גומייה: ${bandColor(s.id)} · `:'')+(ex.side?'צד ראשון':(s.type==='work'&&strengthMode(PL.plan)?(tempo?'ירידה בשלוש שניות · מאמץ 7–8 מתוך 10':'מאמץ 7–8 מתוך 10'):''));
+    const tempo=s.type==='work'&&strengthMode(PL.plan)&&(PL.plan.level>=3||!!PL.plan.sk)&&TEMPO.has(s.id);
+    $('side').textContent=(isDB(s.id)?`משקולת: ${dbTag(s.id)} · `:'')+(BAND_IDS.has(s.id)?`גומייה: ${bandColor(s.id)} · `:'')+(ex.side?'צד ראשון':(s.type==='work'&&strengthMode(PL.plan)?(tempo?'ירידה בשלוש שניות · מאמץ 7–8 מתוך 10':'מאמץ 7–8 מתוך 10'):''));
     const prev=PL.plan.steps[PL.i-1];const announced=prev&&(prev.type==='rest'||prev.type==='ready');
-    say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:''));
+    say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:'')+(isDB(s.id)?`. ${dbSay(s.id)}.`:''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:'')+(isDB(s.id)?`. ${dbSayEn(s.id)}.`:''));
     if(!nx&&s.type!=='cool')setTimeout(()=>say('האחרון, תני הכל','Last one. Give it everything',false),2500);
     beep(1046,.18);
   }
@@ -1280,7 +1324,7 @@ function tick(now){
       if(ex.side&&before>half&&PL.left<=half){say('החליפי צד','Switch sides');$('side').textContent='צד שני';beep(660,.15)}
       if(!ex.side&&s.dur>=25&&before>half&&PL.left<=half){$('tip').textContent=ex.tips[1];say(ex.tips[1],EN[s.id][2])}
       if(ex.side&&before>half-4&&PL.left<=half-4)$('tip').textContent=ex.tips[1];
-      const burn=s.type==='work'&&PL.plan.mode==='strength'&&BURN.has(s.id);
+      const burn=s.type==='work'&&!!PL.plan.sk&&BURN.has(s.id);
       if(burn&&ex.side&&before>half+10&&PL.left<=half+10)say('עשר שניות אחרונות לצד הזה: פולסים קטנים למטה','Last ten seconds on this side: small pulses at the bottom');
       if(burn&&before>10&&PL.left<=10)say('עשר שניות אחרונות: פולסים קטנים למטה, לא עוצרות','Last ten seconds: small pulses at the bottom. Don\'t stop');
       else if(s.type==='work'&&s.dur>=30&&before>10&&PL.left<=10){const ef=strengthMode(PL.plan)&&Math.random()<0.6;const k=Math.floor(Math.random()*4);say('עוד עשר שניות. '+(ef?EFFORT[k]:CHEERS[k]),'Ten seconds. '+(ef?EN_EFFORT[k]:EN_CHEERS[k]))}
@@ -1367,11 +1411,12 @@ function finish(partial){
   say(partial?'כל הכבוד. גם חלק נחשב.':`סיימת. כל הכבוד! הרווחת ${xp} נקודות.`,partial?'Well done. Part of a workout still counts.':`Done! Amazing work. You earned ${xp} points.`);
 }
 function renderBandAdj(ids){
-  const b=ids.filter(id=>BAND_IDS.has(id));const el=$('bandAdj');
-  if(!b.length){el.hidden=true;el.innerHTML='';return}
+  const b=ids.filter(id=>BAND_IDS.has(id));const dd=[...new Set(ids.filter(isDB))];const el=$('bandAdj');
+  if(!b.length&&!dd.length){el.hidden=true;el.innerHTML='';return}
   el.hidden=false;
-  el.innerHTML='<h3>הגומיות לפעם הבאה</h3><p class="note" style="margin:0">היה קל? עלי צבע. לא הצלחת לסיים? רדי צבע.</p>'+b.map(id=>`<div class="brow"><span>${EX[id].n}</span><span class="bctl"><button data-id="${id}" data-d="-1" aria-label="גומייה קלה יותר">▼</button><b>${bandColor(id)}</b><button data-id="${id}" data-d="1" aria-label="גומייה כבדה יותר">▲</button></span></div>`).join('');
-  el.querySelectorAll('button').forEach(x=>x.onclick=()=>{const id=x.dataset.id;S.bandLvl=S.bandLvl||{};const n=bandSet().length;S.bandLvl[id]=Math.max(0,Math.min(n-1,bandIdx(id)+(+x.dataset.d)));save();renderBandAdj(b)});
+  el.innerHTML=(dd.length?'<h3>המשקולות לפעם הבאה</h3><p class="note" style="margin:0">אפשר לשנות כאן כל תרגיל בנפרד.</p>'+dd.map(id=>`<div class="brow"><span>${EX[id].n}</span><span class="bctl"><button data-db="${id}" data-d="-1" aria-label="משקולת קלה יותר">▼</button><b>${dbTag(id)}</b><button data-db="${id}" data-d="1" aria-label="משקולת כבדה יותר">▲</button></span></div>`).join(''):'')+(b.length?'<h3>הגומיות לפעם הבאה</h3><p class="note" style="margin:0">היה קל? עלי צבע. לא הצלחת לסיים? רדי צבע.</p>':'')+b.map(id=>`<div class="brow"><span>${EX[id].n}</span><span class="bctl"><button data-id="${id}" data-d="-1" aria-label="גומייה קלה יותר">▼</button><b>${bandColor(id)}</b><button data-id="${id}" data-d="1" aria-label="גומייה כבדה יותר">▲</button></span></div>`).join('');
+  el.querySelectorAll('button[data-db]').forEach(x=>x.onclick=()=>{const id=x.dataset.db;S.dbLvl=S.dbLvl||{};S.dbLvl[id]=Math.max(0,Math.min(dbSet().length-1,dbIdx(id)+(+x.dataset.d)));save();renderBandAdj(ids)});
+  el.querySelectorAll('button[data-id]').forEach(x=>x.onclick=()=>{const id=x.dataset.id;S.bandLvl=S.bandLvl||{};const n=bandSet().length;S.bandLvl[id]=Math.max(0,Math.min(n-1,bandIdx(id)+(+x.dataset.d)));save();renderBandAdj(ids)});
 }
 function renderNews(news){$('news').innerHTML=news.map(([i,b,s])=>`<div><i>${i}</i><span><b>${b}</b><small>${s}</small></span></div>`).join('')}
 function animateXP(target,from=0){const el=$('dxp');const st=performance.now();(function f(n){const k=Math.min(1,(n-st)/900);el.textContent=`+${Math.round(from+(target-from)*k)} XP`;if(k<1)requestAnimationFrame(f)})(st)}
@@ -1398,7 +1443,7 @@ $('fb').onclick=e=>{
   [...$('fb').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   const L=level();
   if(L>prevL){const unl=Object.entries(TIER).filter(([id,t])=>t>prevL&&t<=L).map(([id])=>EX[id].n);
-    $('fbmsg').innerHTML=`<b>עלית לשלב ${L}!</b> התרגילים מתארכים קצת.`+(unl.length?` נפתחו תרגילים חדשים: ${unl.join(', ')}.`:'');fanfare();confetti(90);checkBadges().forEach(x=>{$('news').innerHTML+=`<div><i>${x[1]}</i><span><b>תג חדש: ${x[2]}</b><small>${x[3]}</small></span></div>`})}
+    $('fbmsg').innerHTML=`<b>עלית לשלב ${L}!</b>`+(LAST&&LAST.sk?' ':' התרגילים מתארכים קצת.'+(unl.length?` נפתחו תרגילים חדשים: ${unl.join(', ')}.`:''));fanfare();confetti(90);checkBadges().forEach(x=>{$('news').innerHTML+=`<div><i>${x[1]}</i><span><b>תג חדש: ${x[2]}</b><small>${x[3]}</small></span></div>`})}
   else $('fbmsg').textContent=L<prevL?`חזרנו לשלב ${L}. נבנה בסבלנות.`:f==='hard'?'רשמתי. השלב לא יעלה עד שזה ירגיש נוח.':f==='easy'?'רשמתי. עוד קצת ועולים שלב.':'מצוין, ממשיכות בקצב הזה.';
   const lm=ladFeel(f);if(lm)$('fbmsg').innerHTML+='<br>'+lm;
   save();
@@ -1459,6 +1504,7 @@ function closeTest(){TT=null;$('test').classList.remove('on');$('tabs').hidden=f
 $('startBtn').onclick=startWorkout;
 $('bandBtn').onclick=()=>{S.settings.bands=!bandsOn();save();render();chime()};
 $('bandSetIn').onchange=e=>{S.bandSet=e.target.value;save();render()};
+$('dbSetIn').onchange=e=>{S.dbSet=e.target.value;save();render()};
 $('shuf').onclick=()=>{S.reroll=(S.reroll||0)+1;lsSave();render();chime()};
 $('tcBtn').onclick=openTest;$('stTest').onclick=openTest;
 $('vOn').onchange=e=>{S.settings.voice=e.target.checked;save()};
@@ -1472,7 +1518,7 @@ document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{S.settings.l
 $('vTest').onclick=()=>{const v=S.settings.voice;S.settings.voice=true;say('היי הילה. ככה אני אדריך אותך באימון. גב ארוך, נשימה עמוקה.','Hi Hilla. This is how I\'ll coach you. Long spine, deep breath. Lower slowly, three seconds down.');S.settings.voice=v};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('home').hidden=VIEW!=='home';$('stats').hidden=VIEW!=='stats';if(VIEW==='stats')renderStats();window.scrollTo(0,0)});
 const HS=(location.hash||'').replace('#','');
-if(['chair','bed','posture','strength'].includes(HS))MODE=HS;
+if(['chair','bed','posture'].includes(HS))MODE=HS;
 if(HS==='progress'){VIEW='stats';document.querySelector('#tabs [data-v="stats"]').click()}
 render();
 requestAnimationFrame(thumbLoop);
