@@ -824,16 +824,18 @@ const dbN=id=>EX[id].db!=='two'?1:((S.dbN&&S.dbN[id])||(ONE_FIRST.has(id)?1:2));
 const dbTag=id=>(EX[id].db==='two'?dbN(id)+' × ':'')+dbKg(id)+' ק"ג'+XL_TAG[xLvl(id)];
 const dbSay=id=>EX[id].db==='two'&&dbN(id)===2?`משקולות של ${dbKg(id)} קילו, אחת בכל יד`:EX[id].db==='two'?`משקולת אחת של ${dbKg(id)} קילו, צמודה לחזה`:`משקולת של ${dbKg(id)} קילו`;
 const dbSayEn=id=>EX[id].db==='two'&&dbN(id)===1?`one ${dbKg(id)} kilo dumbbell held at your chest`:`${dbKg(id)} kilo dumbbell`+(EX[id].db==='two'?'s':'');
-function resolveEx(id){return DB_IDS.has(id)&&!dbUsable(id)?(bandsOn()?DB_ALT[id][0]:DB_ALT[id][1]):id}
+/* posture band moves without bands: bodyweight versions */
+const BAND_ALT={pullapart:'swimmer',facepull:'yraise'};
+function resolveEx(id){if(BAND_ALT[id]&&!bandsOn())return BAND_ALT[id];return DB_IDS.has(id)&&!dbUsable(id)?(bandsOn()?DB_ALT[id][0]:DB_ALT[id][1]):id}
 const BAND_IDS=new Set(['bandrow','facepull','pullapart','chestpress','bandsquat','bandrdl','bandpress','goblet','bandsumo','latraise','curlpress']);
 const BAND_START={bandsquat:1,bandrdl:1,goblet:1,bandsumo:1};
 /* each slot is a ladder: easy twice in a row moves it up one rung; at the top a band slot moves up one colour */
 const LADDERS={
-  A:[['dbgoblet'],['cgwall','cgknee','cgpush'],['dbsplit','dbbulg'],['dblat'],['dbbridge','dbslbridge'],['kneetuck','vup']],
-  B:[['dbrdl','dbsldl'],['dbcurlpress'],['dblunge','dbelev'],['dbrow'],['dbsumo'],['deadbug','bicycle']]
+  A:[['dbgoblet'],['cgwall','cgknee','cgpush'],['dbsplit','dbbulg'],['dblat'],['dbbridge','dbslbridge'],['pullapart'],['kneetuck','vup']],
+  B:[['dbrdl','dbsldl'],['dbcurlpress'],['dblunge','dbelev'],['dbrow'],['dbsumo'],['facepull'],['deadbug','bicycle']]
 };
 const BURN=new Set(['dbgoblet','dbsplit','dbbulg','dbbridge','dbslbridge','dblunge','dbelev','dbsumo','splitsquat','bulgarian','elevlunge','lunge','squat','goblet','sumo','bandsumo','bridge','slbridge']);
-const SK_NAME={A:['יום א: רגליים, ישבן ודחיפה','Day A: legs, glutes and push'],B:['יום ב: ישבן, גב וידיים','Day B: glutes, back and arms']};
+const SK_NAME={A:['יום א: רגליים, ישבן, כתפיים ויציבה','Day A: legs, glutes, shoulders and posture'],B:['יום ב: ישבן, גב, ידיים ויציבה','Day B: glutes, back, arms and posture']};
 const COLOR_EN={'צהוב':'yellow','אדום':'red','ירוק':'green','כחול':'blue','שחור':'black','סגול':'purple','כתום':'orange','ורוד':'pink','אפור':'gray','לבן':'white','חום':'brown','תכלת':'light blue'};
 /* ================= HELPERS ================= */
 const $=id=>document.getElementById(id);
@@ -893,7 +895,7 @@ function pickPool(pool,L,r,k,avoid,seen){
   return out;
 }
 function nextSK(){const l=[...S.sessions].reverse().find(s=>(s.mode==='strength'||s.mode==='full')&&s.sk);return l&&l.sk==='A'?'B':'A'}
-function ladPos(sk){S.ladder=S.ladder||{};const a=S.ladder[sk]||[];return LADDERS[sk].map((r,i)=>Math.max(0,Math.min(r.length-1,a[i]||0)))}
+function ladPos(sk){S.ladder=S.ladder||{};const a=S.ladder[sk]||[];if(a.length===6){a.splice(5,0,0);S.ladder[sk]=a}return LADDERS[sk].map((r,i)=>Math.max(0,Math.min(r.length-1,a[i]||0)))}
 function slotIds(sk){const pos=ladPos(sk);return LADDERS[sk].map((r,i)=>r[pos[i]])}
 /* returns the list of changes made, in Hebrew */
 function ladStep(sk,d){
@@ -993,7 +995,7 @@ function norm(x){const d={...S,...x};d.settings={...S.settings,...(x.settings||{
 function lsLoad(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v)return x}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const loc=lsLoad(); if(loc) S=norm(loc);
-let dbRef=null;const VER='גרסה 11.1';let SYNC='';function setSync(t){SYNC=t;const el=$('sync');if(el)el.textContent=VER+' · '+t}
+let dbRef=null;const VER='גרסה 11.2';let SYNC='';function setSync(t){SYNC=t;const el=$('sync');if(el)el.textContent=VER+' · '+t}
 const SEED={v:2,points:2,xp:160,start:'2026-11-09',freezes:2,frozen:[],badges:{first:'2026-11-09',test1:'2026-11-09'},tests:[{d:'2026-11-09',chair:null,push:null,pushVar:'wallpush',plank:null}],weights:[],kg:68,reroll:0,settings:{voice:true,rate:1,beep:true,lang:'en'},sessions:[{d:'2026-11-09',ts:1794222000000,mode:'full',fmt:'classic',level:1,secs:450,kcal:25,ids:['march','armcircles','calf','bridge','sidecrunch','sitstand','standkick','deadbug'],feel:'ok',eB:null,eA:null,partial:false,xp:110}]};
 function initDB(){
   if(!loc){S=norm(JSON.parse(JSON.stringify(SEED)));lsSave();render()}
@@ -1104,7 +1106,7 @@ function checkBadges(extra){const c=badgeCtx(extra);const got=[];BADGES.forEach(
 
 /* ================= HOME ================= */
 let MODE='full',VIEW='home';
-const MODES=[['full','אימון יומי','כ-10 דקות, עם משקולות'],['chair','ליד המחשב','כ-6 דקות, עם כיסא'],['bed','במיטה','כ-6 דקות, שוכבת'],['posture','הפסקת יציבה','3 דקות']];
+const MODES=[['full','אימון יומי','כ-11 דקות, עם משקולות'],['chair','ליד המחשב','כ-6 דקות, עם כיסא'],['bed','במיטה','כ-6 דקות, שוכבת'],['posture','הפסקת יציבה','3 דקות']];
 const HEB_DAYS=['א','ב','ג','ד','ה','ו','ש'];
 const thumbs=[];
 function fullCount(){return S.sessions.filter(s=>s.mode==='full').length}
