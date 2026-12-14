@@ -764,6 +764,14 @@ Object.assign(EN,{
  kneetuck:['Knee tuck crunch','Lie down, legs straight and just off the floor','Pull your knees in and lift your shoulders. Return slowly'],
  vup:['V-up','Arms and legs straight. Fold up into a V','Bend your knees a little if you need to. Lower slowly, no flopping']
 });
+/* ---- no-equipment extras (Pilates) ---- */
+Object.assign(EX,{
+ hundred:{n:'מאה (פילאטיס)',b:'SUP',g0:1,per:1.2,p:{t:-108,h:-118,l1:138,s1:138,l2:138,s2:138,ft:180,a1:80,f1:80,a2:78,f2:78},fr:[{},{a1:88,f1:88,a2:86,f2:86}],
+   tips:['ראש וכתפיים מורמים, רגליים ישרות באלכסון, ידיים ישרות ליד הירכיים','ידיים פועמות קטן למעלה ולמטה, נשימה: חמש פנימה, חמש החוצה. הגב התחתון צמוד לרצפה']}
+});
+Object.assign(EN,{
+ hundred:['The hundred (Pilates)','Head and shoulders up, legs long on a diagonal, arms straight by your hips','Small arm pumps. Breathe in for five, out for five. Lower back stays down']
+});
 /* ---- dumbbell exercises (the main daily workout) ---- */
 const mkDB=(base,o)=>{const e={...EX[base],...o};delete e.band;if(e.prop==='door')delete e.prop;return e};
 Object.assign(EX,{
@@ -818,6 +826,11 @@ const isDB=id=>DB_IDS.has(id)&&dbUsable(id);
 const XL=['','עצירה של שתי שניות למטה','חזרה וחצי: יורדת, עולה חצי, יורדת שוב ועולה עד הסוף'];
 const XL_TAG=['',' + עצירה',' + חזרה וחצי'];
 const XL_EN=['','Pause two seconds at the bottom','One and a half reps: down, half up, down again, then all the way up'];
+const isBr=id=>/bridge/.test(id);
+const XLt=(id,l)=>!l?'':isBr(id)?['','עצירה של שתי שניות למעלה','חזרה וחצי: עולה, יורדת חצי, עולה שוב ויורדת עד הסוף'][l]:XL[l];
+const XLe=(id,l)=>!l?'':isBr(id)?['','Hold two seconds at the top','One and a half reps: up, half down, up again, then all the way down'][l]:XL_EN[l];
+/* bodyweight moves that get pause and 1.5 reps before the harder version */
+const XL_OK=new Set(['splitsquat','bulgarian','lunge','elevlunge','sldl','bridge','slbridge','sumo','pulse','cgknee','cgpush','kneepush','pushup']);
 const xLvl=id=>Math.max(0,Math.min(2,(S.xLvl&&S.xLvl[id])||0));
 const ONE_FIRST=new Set(['dbsplit','dbbulg','dblunge','dbelev','dbsldl']);
 const dbN=id=>EX[id].db!=='two'?1:((S.dbN&&S.dbN[id])||(ONE_FIRST.has(id)?1:2));
@@ -832,10 +845,13 @@ const BAND_START={bandsquat:1,bandrdl:1,goblet:1,bandsumo:1};
 /* each slot is a ladder: easy twice in a row moves it up one rung; at the top a band slot moves up one colour */
 const LADDERS={
   A:[['dbgoblet'],['cgwall','cgknee','cgpush'],['dbsplit','dbbulg'],['dblat'],['dbbridge','dbslbridge'],['pullapart'],['kneetuck','vup']],
-  B:[['dbrdl','dbsldl'],['dbcurlpress'],['dblunge','dbelev'],['dbrow'],['dbsumo'],['facepull'],['deadbug','bicycle']]
+  B:[['dbrdl','dbsldl'],['dbcurlpress'],['dblunge','dbelev'],['dbrow'],['dbsumo'],['facepull'],['deadbug','bicycle']],
+  /* no equipment */
+  C:[['splitsquat','bulgarian'],['cgwall','cgknee','cgpush'],['bridge','slbridge'],['wyraise','yraise','swimmer'],['lunge','elevlunge'],['bearhold','shouldertap'],['deadbug','hundred']],
+  D:[['sldl'],['kneepush','pushup'],['sumo','pulse'],['yraise','swimmer'],['bridgemarch','slbridge'],['superman'],['toetaps','reversecrunch','vup']]
 };
 const BURN=new Set(['dbgoblet','dbsplit','dbbulg','dbbridge','dbslbridge','dblunge','dbelev','dbsumo','splitsquat','bulgarian','elevlunge','lunge','squat','goblet','sumo','bandsumo','bridge','slbridge']);
-const SK_NAME={A:['יום א: רגליים, ישבן, כתפיים ויציבה','Day A: legs, glutes, shoulders and posture'],B:['יום ב: ישבן, גב, ידיים ויציבה','Day B: glutes, back, arms and posture']};
+const SK_NAME={A:['יום א: רגליים, ישבן, כתפיים ויציבה','Day A: legs, glutes, shoulders and posture'],B:['יום ב: ישבן, גב, ידיים ויציבה','Day B: glutes, back, arms and posture'],C:['בלי ציוד, יום א: רגליים, ישבן, כתפיים ויציבה','No equipment, day A: legs, glutes, shoulders and posture'],D:['בלי ציוד, יום ב: ישבן, גב, ידיים ויציבה','No equipment, day B: glutes, back, arms and posture']};
 const COLOR_EN={'צהוב':'yellow','אדום':'red','ירוק':'green','כחול':'blue','שחור':'black','סגול':'purple','כתום':'orange','ורוד':'pink','אפור':'gray','לבן':'white','חום':'brown','תכלת':'light blue'};
 /* ================= HELPERS ================= */
 const $=id=>document.getElementById(id);
@@ -894,7 +910,7 @@ function pickPool(pool,L,r,k,avoid,seen){
     const id=wpick(r,cc,([id,t])=>(1+t/L)*(seen.has(id)?1:1.5)*bW(id))[0];used.add(id);out.push(id)}
   return out;
 }
-function nextSK(){const l=[...S.sessions].reverse().find(s=>(s.mode==='strength'||s.mode==='full')&&s.sk);return l&&l.sk==='A'?'B':'A'}
+function nextSK(m){if(m==='bw'){const l=[...S.sessions].reverse().find(s=>s.mode==='bw'&&s.sk);return l&&l.sk==='C'?'D':'C'}const l=[...S.sessions].reverse().find(s=>(s.mode==='strength'||s.mode==='full')&&s.sk);return l&&l.sk==='A'?'B':'A'}
 function ladPos(sk){S.ladder=S.ladder||{};const a=S.ladder[sk]||[];if(a.length===6){a.splice(5,0,0);S.ladder[sk]=a}return LADDERS[sk].map((r,i)=>Math.max(0,Math.min(r.length-1,a[i]||0)))}
 function slotIds(sk){const pos=ladPos(sk);return LADDERS[sk].map((r,i)=>r[pos[i]])}
 /* returns the list of changes made, in Hebrew */
@@ -907,17 +923,20 @@ function ladStep(sk,d){
       if(d>0){
         if(nb<W.length){snap('dbLvl',id);S.dbLvl[id]=nb;say2(`${W[nb]} ק"ג`)}
         else if(two&&cn<2){snap('dbN',id);S.dbN[id]=2;say2('משקולת בכל יד')}
-        else if(xl<2){snap('xLvl',id);S.xLvl[id]=xl+1;say2(XL[xl+1].split(':')[0])}
+        else if(xl<2){snap('xLvl',id);S.xLvl[id]=xl+1;say2(XLt(id,xl+1).split(':')[0])}
         else if(pos[i]<r.length-1){pos[i]++;const nid=r[pos[i]];snap('dbN',nid);snap('xLvl',nid);snap('dbLvl',nid);S.dbN[nid]=1;S.xLvl[nid]=0;S.dbLvl[nid]=Math.max(0,b-1);out.push(`${EX[id].n} ← ${EX[nid].n}`)}
       } else {
-        if(xl>0){snap('xLvl',id);S.xLvl[id]=xl-1;say2(xl-1?XL[xl-1].split(':')[0]:'בלי תוספת')}
+        if(xl>0){snap('xLvl',id);S.xLvl[id]=xl-1;say2(xl-1?XLt(id,xl-1).split(':')[0]:'בלי תוספת')}
         else if(two&&cn>1&&ONE_FIRST.has(id)){snap('dbN',id);S.dbN[id]=1;say2('משקולת אחת')}
         else if(nb>=0){snap('dbLvl',id);S.dbLvl[id]=nb;say2(`${W[nb]} ק"ג`)}
         else if(pos[i]>0){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
       }
       return}
-    if(d>0&&pos[i]<r.length-1){pos[i]++;out.push(`${EX[resolveEx(id)].n} ← ${EX[resolveEx(r[pos[i]])].n}`)}
-    else if(d<0&&pos[i]>0&&!BAND_IDS.has(resolveEx(id))){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
+    const xid=resolveEx(id),xl=xLvl(xid),xok=XL_OK.has(xid);const snx=(k,i)=>{if(LADSNAP)LADSNAP.x.push([k,i,S[k][i]])};
+    if(d>0&&xok&&xl<2){snx('xLvl',xid);S.xLvl[xid]=xl+1;out.push(`${EX[xid].n}: ${XLt(xid,xl+1).split(':')[0]}`)}
+    else if(d>0&&pos[i]<r.length-1){pos[i]++;const nid=resolveEx(r[pos[i]]);snx('xLvl',nid);S.xLvl[nid]=0;out.push(`${EX[xid].n} ← ${EX[nid].n}`)}
+    else if(d<0&&xok&&xl>0){snx('xLvl',xid);S.xLvl[xid]=xl-1;out.push(`${EX[xid].n}: ${xl-1?XLt(xid,xl-1).split(':')[0]:'בלי תוספת'}`)}
+    else if(d<0&&pos[i]>0&&!BAND_IDS.has(xid)){pos[i]--;out.push(`${EX[id].n} ← ${EX[r[pos[i]]].n}`)}
     else if(BAND_IDS.has(resolveEx(id))){const id2=resolveEx(id);const b=bandIdx(id2),nb=Math.max(0,Math.min(n-1,b+d));if(nb!==b){if(LADSNAP)LADSNAP.b.push([id2,S.bandLvl[id2]]);S.bandLvl[id2]=nb;out.push(`${EX[id2].n}: צבע ${bandSet()[nb]}`)}}
   });
   S.ladder[sk]=pos;return out;
@@ -943,8 +962,8 @@ function buildPlan(mode,L,n,reroll){
   const seen=seenSet();
   const steps=[];const add=(type,id,dur,extra)=>steps.push({type,id,dur,...(extra||{})});
   let title='',titleEn='',fmt='classic';
-  if(mode==='full'||mode==='strength'){
-    const sk=nextSK();title=SK_NAME[sk][0];titleEn=SK_NAME[sk][1];fmt='double';
+  if(mode==='full'||mode==='strength'||mode==='bw'){
+    const sk=nextSK(mode);title=SK_NAME[sk][0];titleEn=SK_NAME[sk][1];fmt='double';
     ['squat','goodmorning','armcircles'].forEach(id=>add('warm',id,20));
     const ex=slotIds(sk).map(resolveEx);const wd=id=>EX[id].side?50:40;const R2=[0,2,4];
     ex.forEach((id,i)=>{add('work',id,wd(id),R2.includes(i)?{round:1}:{});if(i<ex.length-1)add('rest',null,15)});
@@ -953,7 +972,7 @@ function buildPlan(mode,L,n,reroll){
     shuffle(r,STRETCH.filter(id=>!avoid.has(id))).slice(0,2).forEach(id=>add('cool',id,20));
     steps.unshift({type:'ready',id:steps[0].id,dur:10});
     const secs=steps.reduce((s,x)=>s+x.dur,0);
-    const plan={mode:'full',title,titleEn,fmt,steps,secs,level:L,sk};plan.kcal=kcalOf(plan,secs);return plan;
+    const plan={mode:mode==='bw'?'bw':'full',title,titleEn,fmt,steps,secs,level:L,sk};plan.kcal=kcalOf(plan,secs);return plan;
   } else if(mode==='chair'){
     title='ליד המחשב';titleEn='At your desk';
     add('warm','smarch',40);
@@ -995,7 +1014,7 @@ function norm(x){const d={...S,...x};d.settings={...S.settings,...(x.settings||{
 function lsLoad(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&x.v)return x}catch(e){}return null}
 function lsSave(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const loc=lsLoad(); if(loc) S=norm(loc);
-let dbRef=null;const VER='גרסה 11.2';let SYNC='';function setSync(t){SYNC=t;const el=$('sync');if(el)el.textContent=VER+' · '+t}
+let dbRef=null;const VER='גרסה 12';let SYNC='';function setSync(t){SYNC=t;const el=$('sync');if(el)el.textContent=VER+' · '+t}
 const SEED={v:2,points:2,xp:160,start:'2026-11-09',freezes:2,frozen:[],badges:{first:'2026-11-09',test1:'2026-11-09'},tests:[{d:'2026-11-09',chair:null,push:null,pushVar:'wallpush',plank:null}],weights:[],kg:68,reroll:0,settings:{voice:true,rate:1,beep:true,lang:'en'},sessions:[{d:'2026-11-09',ts:1794222000000,mode:'full',fmt:'classic',level:1,secs:450,kcal:25,ids:['march','armcircles','calf','bridge','sidecrunch','sitstand','standkick','deadbug'],feel:'ok',eB:null,eA:null,partial:false,xp:110}]};
 function initDB(){
   if(!loc){S=norm(JSON.parse(JSON.stringify(SEED)));lsSave();render()}
@@ -1106,7 +1125,7 @@ function checkBadges(extra){const c=badgeCtx(extra);const got=[];BADGES.forEach(
 
 /* ================= HOME ================= */
 let MODE='full',VIEW='home';
-const MODES=[['full','אימון יומי','כ-11 דקות, עם משקולות'],['chair','ליד המחשב','כ-6 דקות, עם כיסא'],['bed','במיטה','כ-6 דקות, שוכבת'],['posture','הפסקת יציבה','3 דקות']];
+const MODES=[['full','אימון יומי','כ-11 דקות, עם משקולות'],['bw','בלי ציוד','כ-11 דקות, בלי כלום'],['chair','ליד המחשב','כ-6 דקות, עם כיסא'],['bed','במיטה','כ-6 דקות, שוכבת'],['posture','הפסקת יציבה','3 דקות']];
 const HEB_DAYS=['א','ב','ג','ד','ה','ו','ש'];
 const thumbs=[];
 function fullCount(){return S.sessions.filter(s=>s.mode==='full').length}
@@ -1149,7 +1168,7 @@ function render(){
   $('fmt').textContent=plan.sk?'סבב ועוד חצי':'קלאסי';
   $('plantitle').textContent=plan.title;
   const dn=$('doneNote');dn.hidden=!doneToday;
-  if(doneToday){const t=S.sessions.filter(s=>s.d===today());dn.innerHTML=`<b>✓ האימון של היום בוצע</b> (${t.map(s=>({full:'אימון יומי',chair:'ליד המחשב',bed:'במיטה',posture:'הפסקת יציבה',strength:'אימון כוח'})[s.mode]).join(', ')}). מה שמופיע למטה הוא <b>האימון הבא</b>, למחר. אפשר לעשות אותו עכשיו כבונוס, אבל לא חייבים.`}
+  if(doneToday){const t=S.sessions.filter(s=>s.d===today());dn.innerHTML=`<b>✓ האימון של היום בוצע</b> (${t.map(s=>({full:'אימון יומי',bw:'בלי ציוד',chair:'ליד המחשב',bed:'במיטה',posture:'הפסקת יציבה',strength:'אימון כוח'})[s.mode]).join(', ')}). מה שמופיע למטה הוא <b>האימון הבא</b>, למחר. אפשר לעשות אותו עכשיו כבונוס, אבל לא חייבים.`}
   $('startBtn').textContent=doneToday?'בא לי עוד, אימון בונוס':'יאללה, מתחילות';
   $('startBtn').classList.toggle('alt',doneToday);
   $('nextLbl').textContent=doneToday?'האימון הבא':'האימון של היום';
@@ -1161,7 +1180,7 @@ function render(){
     if(s.type==='rest'||s.type==='ready')return;
     if(s.round===2)return;
     const ex=EX[s.id];const li=document.createElement('li');
-    const tag=(isDB(s.id)?`<span class="tag band">משקולת: ${dbTag(s.id)}</span>`:'')+(BAND_IDS.has(s.id)?`<span class="tag band">גומייה: ${bandColor(s.id)}</span>`:'')+(s.type==='warm'?'<span class="tag w">חימום</span>':s.type==='cool'?'<span class="tag c">מתיחה</span>':(!seen.has(s.id)&&S.sessions.length?'<span class="tag new">חדש!</span>':''));
+    const tag=(isDB(s.id)?`<span class="tag band">משקולת: ${dbTag(s.id)}</span>`:(s.type==='work'&&xLvl(s.id)?`<span class="tag band">${XL_TAG[xLvl(s.id)].replace(' + ','')}</span>`:''))+(BAND_IDS.has(s.id)?`<span class="tag band">גומייה: ${bandColor(s.id)}</span>`:'')+(s.type==='warm'?'<span class="tag w">חימום</span>':s.type==='cool'?'<span class="tag c">מתיחה</span>':(!seen.has(s.id)&&S.sessions.length?'<span class="tag new">חדש!</span>':''));
     const dur=s.round?`${s.dur}×2 שנ׳`:`${s.dur} שנ׳`;
     li.innerHTML=`<svg viewBox="0 0 260 190" aria-hidden="true"></svg><div class="nm"><b>${ex.n}${tag}</b><small>${ex.tips[0]}</small></div><span class="sec">${dur}</span>`;
     ul.appendChild(li);thumbs.push({svg:li.querySelector('svg'),ex,bed:MODE==='bed'});
@@ -1288,7 +1307,7 @@ function resetEnergy(k){document.querySelectorAll(`.energy[data-k="${k}"] button
 const HOLDS=new Set(['wallsit','plank','kneeplank','bearhold','sidecrunch','march','highknees','stepjack','jacks','climber']);
 const TEMPO=new Set([...DB_IDS,'cgwall','cgknee','cgpush']);['legs','push','glute','pull','back'].forEach(g=>GROUPS[g].forEach(([id])=>{if(!HOLDS.has(id))TEMPO.add(id)}));
 const EFFORT=['אם זה עדיין קל, תאטי ותרדי עמוק יותר','הסוף אמור להיות קשה. זה הרגע שבונה שריר','עוד כמה חזרות טובות, הכי לאט שאפשר','מאמץ שבע או שמונה מתוך עשר. תני עוד קצת'];
-const strengthMode=p=>p.mode==='full'||p.mode==='chair'||p.mode==='bed'||p.mode==='strength';
+const strengthMode=p=>p.mode==='full'||p.mode==='bw'||p.mode==='chair'||p.mode==='bed'||p.mode==='strength';
 ['splitsquat','bulgarian','elevlunge','goblet','bandsumo','latraise','curlpress','kneetuck','vup'].forEach(id=>TEMPO.add(id));
 /* ================= PLAYER ================= */
 let PL=null,wake=null;
@@ -1327,9 +1346,9 @@ function enterStep(){
     $('exname').textContent=ex.n;$('tip').textContent=ex.tips[0];
     const nx=nextExStep(PL.i);$('pnext').textContent=nx?`אחר כך: ${EX[nx.id].n}`:'התרגיל האחרון!';
     const tempo=s.type==='work'&&strengthMode(PL.plan)&&(PL.plan.level>=3||!!PL.plan.sk)&&TEMPO.has(s.id);
-    $('side').textContent=(isDB(s.id)?`משקולת: ${dbTag(s.id)} · `:'')+(BAND_IDS.has(s.id)?`גומייה: ${bandColor(s.id)} · `:'')+(ex.side?'צד ראשון':(s.type==='work'&&strengthMode(PL.plan)?(tempo?'ירידה בשלוש שניות · מאמץ 7–8 מתוך 10':'מאמץ 7–8 מתוך 10'):''));
+    $('side').textContent=(isDB(s.id)?`משקולת: ${dbTag(s.id)} · `:(s.type==='work'&&xLvl(s.id)?XL_TAG[xLvl(s.id)].replace(' + ','')+' · ':''))+(BAND_IDS.has(s.id)?`גומייה: ${bandColor(s.id)} · `:'')+(ex.side?'צד ראשון':(s.type==='work'&&strengthMode(PL.plan)?(tempo?'ירידה בשלוש שניות · מאמץ 7–8 מתוך 10':'מאמץ 7–8 מתוך 10'):''));
     const prev=PL.plan.steps[PL.i-1];const announced=prev&&(prev.type==='rest'||prev.type==='ready');
-    say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:'')+(isDB(s.id)?`. ${dbSay(s.id)}.`+(xLvl(s.id)?` ${XL[xLvl(s.id)]}.`:''):''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:'')+(isDB(s.id)?`. ${dbSayEn(s.id)}.`+(xLvl(s.id)?` ${XL_EN[xLvl(s.id)]}.`:''):''));
+    say((announced?`יאללה. ${ex.tips[0]}`:`${ex.n}. ${ex.tips[0]}`)+(tempo?'. ירידה לאט, שלוש שניות.':'')+(BAND_IDS.has(s.id)?`. גומייה ${bandColor(s.id)}.`:'')+(isDB(s.id)?`. ${dbSay(s.id)}.`:'')+(s.type==='work'&&xLvl(s.id)?` ${XLt(s.id,xLvl(s.id))}.`:''),(announced?`Go. ${EN[s.id][1]}`:`${EN[s.id][0]}. ${EN[s.id][1]}`)+(tempo?'. Lower slowly, three seconds down.':'')+(BAND_IDS.has(s.id)?`. Use the ${bandColorEn(s.id)} band.`:'')+(isDB(s.id)?`. ${dbSayEn(s.id)}.`:'')+(s.type==='work'&&xLvl(s.id)?` ${XLe(s.id,xLvl(s.id))}.`:''));
     if(!nx&&s.type!=='cool')setTimeout(()=>say('האחרון, תני הכל','Last one. Give it everything',false),2500);
     beep(1046,.18);
   }
@@ -1540,7 +1559,7 @@ document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{S.settings.l
 $('vTest').onclick=()=>{const v=S.settings.voice;S.settings.voice=true;say('היי הילה. ככה אני אדריך אותך באימון. גב ארוך, נשימה עמוקה.','Hi Hilla. This is how I\'ll coach you. Long spine, deep breath. Lower slowly, three seconds down.');S.settings.voice=v};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));$('home').hidden=VIEW!=='home';$('stats').hidden=VIEW!=='stats';if(VIEW==='stats')renderStats();window.scrollTo(0,0)});
 const HS=(location.hash||'').replace('#','');
-if(['chair','bed','posture'].includes(HS))MODE=HS;
+if(['chair','bed','posture','bw'].includes(HS))MODE=HS;
 if(HS==='progress'){VIEW='stats';document.querySelector('#tabs [data-v="stats"]').click()}
 render();
 requestAnimationFrame(thumbLoop);
